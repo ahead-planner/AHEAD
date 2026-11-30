@@ -260,36 +260,41 @@
   }
   function playCompletionSound(){
     try{
-      const AudioCtx=window.AudioContext||window.webkitAudioContext;
-      if(!AudioCtx)return;
-      const ctx=new AudioCtx();
-      const now=ctx.currentTime;
-      // Original upbeat "level up" sound: a punchy pop, rising sparkle, and bright finish.
-      const pop=ctx.createOscillator();
-      const popGain=ctx.createGain();
-      pop.type='sine';
-      pop.frequency.setValueAtTime(190,now);
-      pop.frequency.exponentialRampToValueAtTime(95,now+0.12);
-      popGain.gain.setValueAtTime(0.0001,now);
-      popGain.gain.exponentialRampToValueAtTime(0.18,now+0.008);
-      popGain.gain.exponentialRampToValueAtTime(0.0001,now+0.15);
-      pop.connect(popGain);popGain.connect(ctx.destination);
-      pop.start(now);pop.stop(now+0.16);
-
-      // Quick ascending notes give it a playful game-achievement feel.
-      [523.25,659.25,783.99,1046.5].forEach((frequency,index)=>{
-        const at=now+0.07+index*0.075;
+      // Play a short meme-style hype line using the device's built-in speech voice.
+      if('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window){
+        const hypeLines=[
+          'OH PAK! One task down! Let us go!',
+          'AYOOO! You ate that deadline!',
+          'Sheesh! Another task completed!',
+          'OH PAK! Productivity is giving!',
+          'Big W! You are getting things done!',
+          'Grabe, slay! Another task finished!',
+          'Walang atrasan! You got this!'
+        ];
+        const line=hypeLines[Math.floor(Math.random()*hypeLines.length)];
+        window.speechSynthesis.cancel();
+        const utterance=new SpeechSynthesisUtterance(line);
+        utterance.rate=1.12;
+        utterance.pitch=1.22;
+        utterance.volume=0.9;
+        window.speechSynthesis.speak(utterance);
+      }else{
+        // Simple fallback cue if speech synthesis is unavailable.
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx)return;
+        const ctx=new AudioCtx();
         const oscillator=ctx.createOscillator();
         const gain=ctx.createGain();
-        oscillator.type='triangle';
-        oscillator.frequency.setValueAtTime(frequency,at);
-        gain.gain.setValueAtTime(0.0001,at);
-        gain.gain.exponentialRampToValueAtTime(index===3?0.095:0.07,at+0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001,at+0.19);
+        oscillator.type='square';
+        oscillator.frequency.setValueAtTime(440,ctx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.16);
+        gain.gain.setValueAtTime(0.0001,ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08,ctx.currentTime+0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.22);
         oscillator.connect(gain);gain.connect(ctx.destination);
-        oscillator.start(at);oscillator.stop(at+0.2);
-      });
-      setTimeout(()=>ctx.close().catch(()=>{}),1000);
+        oscillator.start();oscillator.stop(ctx.currentTime+0.23);
+        setTimeout(()=>ctx.close().catch(()=>{}),350);
+      }
     }catch(e){console.warn('Completion sound unavailable',e);}
   }
   function bindTaskActions(root){root.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{const t=tasks.find(x=>x.id===el.dataset.complete);if(!t)return;t.done=el.checked;save();if(t.done){playCompletionSound();showToast(getCompletionMessage());notify('Task completed!',`You finished: ${t.name}`)}renderAll()}));root.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.edit);if(t)openModal(t)}));root.querySelectorAll('[data-delete]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.delete);if(!t)return;if(confirm(`Delete "${t.name}"?`)){tasks=tasks.filter(x=>x.id!==t.id);save();renderAll();showToast('Task deleted.')}}))}

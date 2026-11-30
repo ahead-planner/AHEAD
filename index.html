@@ -300,42 +300,40 @@
   }
   function playCompletionSound(){
     try{
-      // Play a short meme-style hype line using the device's built-in speech voice.
-      if('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window){
-        const hypeLines=[
-          'OH PAK! One task down! Let us go!',
-          'AYOOO! You ate that deadline!',
-          'Sheesh! Another task completed!',
-          'OH PAK! Productivity is giving!',
-          'Big W! You are getting things done!',
-          'Grabe, slay! Another task finished!',
-          'Walang atrasan! You got this!'
-        ];
-        const line=hypeLines[Math.floor(Math.random()*hypeLines.length)];
-        window.speechSynthesis.cancel();
-        const utterance=new SpeechSynthesisUtterance(line);
-        utterance.rate=1.12;
-        utterance.pitch=1.22;
-        utterance.volume=0.9;
-        window.speechSynthesis.speak(utterance);
-      }else{
-        // Simple fallback cue if speech synthesis is unavailable.
-        const AudioCtx=window.AudioContext||window.webkitAudioContext;
-        if(!AudioCtx)return;
-        const ctx=new AudioCtx();
-        const oscillator=ctx.createOscillator();
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx)return;
+      const ctx=new AudioCtx();
+      const duration=1.45;
+      // A short, locally generated applause effect: randomized soft clap bursts.
+      for(let i=0;i<34;i++){
+        const start=ctx.currentTime+Math.random()*duration;
+        const length=0.035+Math.random()*0.045;
+        const frames=Math.ceil(ctx.sampleRate*length);
+        const buffer=ctx.createBuffer(1,frames,ctx.sampleRate);
+        const data=buffer.getChannelData(0);
+        for(let j=0;j<frames;j++){
+          const fade=1-j/frames;
+          data[j]=(Math.random()*2-1)*fade;
+        }
+        const source=ctx.createBufferSource();
+        source.buffer=buffer;
+        const filter=ctx.createBiquadFilter();
+        filter.type='bandpass';
+        filter.frequency.value=1100+Math.random()*2100;
+        filter.Q.value=0.7;
         const gain=ctx.createGain();
-        oscillator.type='square';
-        oscillator.frequency.setValueAtTime(440,ctx.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+0.16);
-        gain.gain.setValueAtTime(0.0001,ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.08,ctx.currentTime+0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.22);
-        oscillator.connect(gain);gain.connect(ctx.destination);
-        oscillator.start();oscillator.stop(ctx.currentTime+0.23);
-        setTimeout(()=>ctx.close().catch(()=>{}),350);
+        const volume=0.035+Math.random()*0.075;
+        gain.gain.setValueAtTime(0.0001,start);
+        gain.gain.exponentialRampToValueAtTime(volume,start+0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001,start+length);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(start);
+        source.stop(start+length);
       }
-    }catch(e){console.warn('Completion sound unavailable',e);}
+      setTimeout(()=>ctx.close().catch(()=>{}),1900);
+    }catch(e){console.warn('Applause sound unavailable',e);}
   }
   function bindTaskActions(root){root.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{const t=tasks.find(x=>x.id===el.dataset.complete);if(!t)return;t.done=el.checked;save();if(t.done){playCompletionSound();showToast(getCompletionMessage());notify('Task completed!',`You finished: ${t.name}`)}renderAll()}));root.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.edit);if(t)openModal(t)}));root.querySelectorAll('[data-delete]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.delete);if(!t)return;if(confirm(`Delete "${t.name}"?`)){tasks=tasks.filter(x=>x.id!==t.id);save();renderAll();showToast('Task deleted.')}}))}
   function renderTasks(){

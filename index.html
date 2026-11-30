@@ -264,40 +264,30 @@
       if(!AudioCtx)return;
       const ctx=new AudioCtx();
       const now=ctx.currentTime;
-      // Two crisp, soft claps made from filtered noise.
-      for(const hit of [0,0.13]){
-        const length=Math.floor(ctx.sampleRate*0.11);
-        const buffer=ctx.createBuffer(1,length,ctx.sampleRate);
-        const data=buffer.getChannelData(0);
-        for(let i=0;i<length;i++){
-          const fade=Math.pow(1-i/length,3);
-          data[i]=(Math.random()*2-1)*fade;
-        }
-        const source=ctx.createBufferSource();
-        source.buffer=buffer;
-        const filter=ctx.createBiquadFilter();
-        filter.type='bandpass';
-        filter.frequency.value=1500;
-        filter.Q.value=0.7;
-        const gain=ctx.createGain();
-        gain.gain.setValueAtTime(0.0001,now+hit);
-        gain.gain.exponentialRampToValueAtTime(0.22,now+hit+0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001,now+hit+0.095);
-        source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
-        source.start(now+hit);source.stop(now+hit+0.11);
-      }
-      // A light two-note sparkle after the claps.
-      [659.25, 880].forEach((frequency,index)=>{
+      // Original upbeat "level up" sound: a punchy pop, rising sparkle, and bright finish.
+      const pop=ctx.createOscillator();
+      const popGain=ctx.createGain();
+      pop.type='sine';
+      pop.frequency.setValueAtTime(190,now);
+      pop.frequency.exponentialRampToValueAtTime(95,now+0.12);
+      popGain.gain.setValueAtTime(0.0001,now);
+      popGain.gain.exponentialRampToValueAtTime(0.18,now+0.008);
+      popGain.gain.exponentialRampToValueAtTime(0.0001,now+0.15);
+      pop.connect(popGain);popGain.connect(ctx.destination);
+      pop.start(now);pop.stop(now+0.16);
+
+      // Quick ascending notes give it a playful game-achievement feel.
+      [523.25,659.25,783.99,1046.5].forEach((frequency,index)=>{
+        const at=now+0.07+index*0.075;
         const oscillator=ctx.createOscillator();
         const gain=ctx.createGain();
-        const at=now+0.28+index*0.11;
-        oscillator.type='sine';
+        oscillator.type='triangle';
         oscillator.frequency.setValueAtTime(frequency,at);
         gain.gain.setValueAtTime(0.0001,at);
-        gain.gain.exponentialRampToValueAtTime(0.075,at+0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001,at+0.22);
+        gain.gain.exponentialRampToValueAtTime(index===3?0.095:0.07,at+0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001,at+0.19);
         oscillator.connect(gain);gain.connect(ctx.destination);
-        oscillator.start(at);oscillator.stop(at+0.23);
+        oscillator.start(at);oscillator.stop(at+0.2);
       });
       setTimeout(()=>ctx.close().catch(()=>{}),1000);
     }catch(e){console.warn('Completion sound unavailable',e);}

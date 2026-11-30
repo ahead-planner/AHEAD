@@ -41,7 +41,7 @@
   document.head.append(syncStyle);
   if(!navigator.onLine)showSyncStatus("Offline — changes stay on this device");
   window.addEventListener("offline",()=>showSyncStatus("Offline — changes saved on this device"));
-  window.addEventListener("online",()=>showSyncStatus("Back online — syncing your tasks..."));
+  window.addEventListener("online",()=>{clearTimeout(syncStatusTimer);syncBadge.textContent="";});
   const style=document.createElement("style");
   style.textContent=`
     body:not(.authenticated) .app,body:not(.authenticated) .mobile-nav{display:none!important}
@@ -135,7 +135,7 @@
       const {error}=await query;if(error)throw error;
       localStorage.setItem(cacheKey(user.id),JSON.stringify(list));
       localStorage.removeItem(queueKey(user.id));
-      showSyncStatus("All changes synced");
+      clearTimeout(syncStatusTimer);syncBadge.textContent="";
     }catch(error){
       console.error("AHEAD sync:",error);
       localStorage.setItem(cacheKey(user.id),value||"[]");

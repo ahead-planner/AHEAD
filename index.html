@@ -136,6 +136,16 @@
   <button class="nav-btn" data-view="achievements"><span class="ico">✧</span>Awards</button>
 </nav>
 
+<div class="modal-backdrop" id="notificationIntro" role="dialog" aria-modal="true" aria-labelledby="notificationIntroTitle">
+  <div class="modal">
+    <h2 id="notificationIntroTitle">Stay on top of your tasks 🔔</h2>
+    <p style="color:#71817d;font-size:13px;line-height:1.6">Allow notifications for reminder alerts. You can set a different reminder date and time for each task, or skip this for now.</p>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button type="button" class="secondary" id="skipNotificationIntro">Maybe later</button>
+      <button type="button" class="primary" id="allowNotificationIntro">Allow notifications</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="taskModal">
   <form class="modal" id="taskForm">
     <h2 id="modalTitle">Add a task</h2>
@@ -384,6 +394,11 @@
   function renderAll(){renderDashboard();renderTasks();renderCalendar();renderAchievements()}
   $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});const philippineDateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const q=quotes[Math.floor(new Date(philippineDateKey+'T00:00:00+08:00').getTime()/86400000)%quotes.length];$('quote').innerHTML=`${q[0]}<small>— ${q[1]}</small>`;
+  function closeNotificationIntro(){localStorage.setItem('ahead_notification_intro_seen_v1','1');$('notificationIntro').classList.remove('show')}
+  $('skipNotificationIntro').addEventListener('click',closeNotificationIntro);
+  $('allowNotificationIntro').addEventListener('click',async()=>{if(!('Notification'in window)){showToast('Notifications are not supported in this browser.');closeNotificationIntro();return}try{const permission=await Notification.requestPermission();showToast(permission==='granted'?'Notifications enabled!':'You can enable notifications later in your browser settings.')}catch{showToast('Could not request notification permission.')}closeNotificationIntro()});
+  const showNotificationIntro=()=>{if(document.body.classList.contains('authenticated')&&localStorage.getItem('ahead_notification_intro_seen_v1')!=='1'&&(!('Notification'in window)||Notification.permission==='default'))$('notificationIntro').classList.add('show')};
+  const authObserver=new MutationObserver(showNotificationIntro);authObserver.observe(document.body,{attributes:true,attributeFilter:['class']});setTimeout(showNotificationIntro,1200);
   renderAll();checkTaskReminders();setInterval(checkTaskReminders,15000);
   if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
     let hadController=!!navigator.serviceWorker.controller;

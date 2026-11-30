@@ -335,36 +335,7 @@
       setTimeout(()=>ctx.close().catch(()=>{}),1900);
     }catch(e){console.warn('Applause sound unavailable',e);}
   }
-  const hypeLines=[
-    "OH PAK! Isang task na naman ang natapos mo!",
-    "Winner! Hindi ka nagpatalo sa deadline!",
-    "Ayan! May ambag na naman ang future successful self mo!",
-    "Grabe ka, productive era mo na talaga!",
-    "Big win! Tuloy-tuloy lang, kaya mo 'yan!",
-    "Palakpakan! Deserve mo 'yang achievement na 'yan!",
-    "Slay! Isa na namang task ang hindi na problema!",
-    "Ay wow! Academic weapon ang atake!"
-  ];
-  let lastHypeIndex=-1;
-  function speakCompletionLine(){
-    if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
-    let index=Math.floor(Math.random()*hypeLines.length);
-    if(hypeLines.length>1&&index===lastHypeIndex)index=(index+1)%hypeLines.length;
-    lastHypeIndex=index;
-    try{
-      window.speechSynthesis.cancel();
-      const utterance=new SpeechSynthesisUtterance(hypeLines[index]);
-      utterance.lang='fil-PH';
-      utterance.rate=1.08;
-      utterance.pitch=1.18;
-      utterance.volume=1;
-      const voices=window.speechSynthesis.getVoices();
-      const filipinoVoice=voices.find(v=>/^fil(-|$)|^tl(-|$)/i.test(v.lang));
-      if(filipinoVoice)utterance.voice=filipinoVoice;
-      window.speechSynthesis.speak(utterance);
-    }catch(e){console.warn('Motivational voice unavailable',e);}
-  }
-  function bindTaskActions(root){root.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{const t=tasks.find(x=>x.id===el.dataset.complete);if(!t)return;t.done=el.checked;save();if(t.done){playCompletionSound();speakCompletionLine();showToast(getCompletionMessage());notify('Task completed!',`You finished: ${t.name}`)}renderAll()}));root.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.edit);if(t)openModal(t)}));root.querySelectorAll('[data-delete]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.delete);if(!t)return;if(confirm(`Delete "${t.name}"?`)){tasks=tasks.filter(x=>x.id!==t.id);save();renderAll();showToast('Task deleted.')}}))}
+  function bindTaskActions(root){root.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{const t=tasks.find(x=>x.id===el.dataset.complete);if(!t)return;t.done=el.checked;save();if(t.done){playCompletionSound();showToast(getCompletionMessage());notify('Task completed!',`You finished: ${t.name}`)}renderAll()}));root.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.edit);if(t)openModal(t)}));root.querySelectorAll('[data-delete]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.delete);if(!t)return;if(confirm(`Delete "${t.name}"?`)){tasks=tasks.filter(x=>x.id!==t.id);save();renderAll();showToast('Task deleted.')}}))}
   function renderTasks(){
     const ownTasks = [...tasks].sort((a,b)=>a.date.localeCompare(b.date));
     $('myTaskCount').textContent = `${ownTasks.length} task${ownTasks.length===1?'':'s'}`;

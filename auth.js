@@ -13,6 +13,7 @@
       <div class="auth-tabs"><button type="button" id="loginTab" class="active">Log in</button><button type="button" id="signupTab">Create account</button></div>
       <form id="authForm">
         <label id="nameLabel" hidden>Full name<input id="fullName" maxlength="80" autocomplete="name"></label>
+        <label id="emailLabel" hidden>Email address<input id="email" type="email" autocomplete="email" placeholder="Your email address"></label>
         <label>Username<input id="username" required minlength="3" maxlength="20" autocomplete="username" placeholder="Your username"></label>
         <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
         <label id="confirmLabel" hidden>Confirm password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password"></label>
@@ -47,14 +48,13 @@
   const say=(msg,error=false)=>{$("authMessage").textContent=msg;$("authMessage").className=error?"error":""};
   const setMode=next=>{
     mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");
-    $("nameLabel").hidden=mode!=="signup";$("confirmLabel").hidden=mode!=="signup";
+    $("nameLabel").hidden=mode!=="signup";$("emailLabel").hidden=mode!=="signup";$("email").required=mode==="signup";$("confirmLabel").hidden=mode!=="signup";
     $("authTitle").textContent=mode==="login"?"Welcome back":"Create your AHEAD account";
     $("authSubtitle").textContent=mode==="login"?"Log in to continue to your study space.":"Create an account to save your own tasks and calendar.";
     $("submitAuth").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";say("");
   };
   $("loginTab").addEventListener("click",()=>setMode("login"));
   $("signupTab").addEventListener("click",()=>setMode("signup"));
-  const emailFor=name=>name.trim().toLowerCase()+"@ahead-login.com";
   const validUsername=name=>/^[a-z0-9._-]{3,20}$/.test(name);
   async function prepareUser(user){
     say("Loading your personal tasks...");
@@ -70,16 +70,25 @@
     const username=$("username").value.trim().toLowerCase(),password=$("password").value;
     try{
       if(!validUsername(username))throw new Error("Use 3–20 characters: lowercase letters, numbers, dots, underscores, or hyphens.");
-      let result;
+      let user, session;
       if(mode==="signup"){
-        const fullName=$("fullName").value.trim();
+        const fullName=$("fullName").value.trim(), email=$("email").value.trim();
         if(!fullName)throw new Error("Please enter your full name.");
+        if(!email)throw new Error("Please enter your email address.");
         if(password!==$("confirmPassword").value)throw new Error("Your passwords do not match.");
-        result=await client.auth.signUp({email:emailFor(username),password,options:{data:{username,full_name:fullName}}});
-      }else result=await client.auth.signInWithPassword({email:emailFor(username),password});
-      if(result.error)throw result.error;
-      if(!result.data.session||!result.data.user)throw new Error("Account created, but no session was returned. Turn off email confirmation in Supabase Authentication settings, then log in.");
-      await prepareUser(result.data.user);
+        const result=await client.auth.signUp({email,password,options:{data:{username,full_name:fullName}}});
+        if(result.error)throw result.error;
+        user=result.data.user;session=result.data.session;
+      }else{
+        const result=await client.functions.invoke("username-login",{body:{username,password}});
+        if(result.error)throw result.error;
+        session=result.data?.session;user=session?.user;
+        if(!session||!user)throw new Error(result.data?.error||"Login failed. Please check your username and password.");
+        const saved=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+        if(saved.error)throw saved.error;
+      }
+      if(!session||!user)throw new Error("Account created, but no session was returned. Please check your email confirmation settings, then log in.");
+      await prepareUser(user);
     }catch(error){say(error.message||"Something went wrong. Please try again.",true);}
     finally{$("submitAuth").disabled=false;}
   });

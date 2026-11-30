@@ -218,7 +218,7 @@
     ["Your learning matters, even on ordinary days.", 'AHEAD'],
     ["Finish what you can; plan what remains.", 'AHEAD'],
     ["Keep your mind open and your effort steady.", 'AHEAD'],
-    ["Every new day offers another opportunity to learn.", 'AHEAD'] ]
+    ["Every new day offers another opportunity to learn.", 'AHEAD']
   ];
   function loadTasks(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
   function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))}

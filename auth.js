@@ -3,6 +3,8 @@
   const SUPABASE_KEY = "sb_publishable_bp53Ix0EIqNNXCVFi6debw_wAoDkC3f";
   const TASK_KEY = "ahead_tasks_v1";
   const USER_MARKER = "ahead_loaded_user";
+  const cacheKey = userId => `${TASK_KEY}_${userId}`;
+  const queueKey = userId => `ahead_pending_sync_${userId}`;
   const root = document.createElement("section");
   root.id = "aheadAuth";
   root.innerHTML = `
@@ -58,11 +60,22 @@
   const validUsername=name=>/^[a-z0-9._-]{3,20}$/.test(name);
   async function prepareUser(user){
     say("Loading your personal tasks...");
-    const {data,error}=await client.from("ahead_tasks").select("*").eq("user_id",user.id).order("due_date",{ascending:true});
-    if(error)throw error;
-    const rows=(data||[]).map(row=>({id:row.id,name:row.title,subject:row.subject||"",notes:row.description||"",date:row.due_date,done:!!row.completed,priority:row.priority||"Medium",createdAt:row.created_at?new Date(row.created_at).getTime():Date.now()}));
+    const cached=localStorage.getItem(cacheKey(user.id));
+    const pending=localStorage.getItem(queueKey(user.id))==="1";
+    let rows;
+    try{
+      const {data,error}=await client.from("ahead_tasks").select("*").eq("user_id",user.id).order("due_date",{ascending:true});
+      if(error)throw error;
+      rows=(data||[]).map(row=>({id:row.id,name:row.title,subject:row.subject||"",notes:row.description||"",date:row.due_date,done:!!row.completed,priority:row.priority||"Medium",createdAt:row.created_at?new Date(row.created_at).getTime():Date.now()}));
+      if(pending&&cached){rows=JSON.parse(cached);}
+    }catch(error){
+      if(!cached)throw new Error("You're offline and no saved tasks are available on this device yet. Connect once to load your planner.");
+      rows=JSON.parse(cached);
+      say("Offline mode: showing tasks saved on this device.");
+    }
     localStorage.setItem(TASK_KEY,JSON.stringify(rows));
-    sessionStorage.setItem(USER_MARKER,user.id);
+    localStorage.setItem(USER_MARKER,user.id);
+    if(pending&&navigator.onLine)syncTasks(JSON.stringify(rows),user);
     location.reload();
   }
   $("authForm").addEventListener("submit",async event=>{
@@ -93,7 +106,8 @@
     finally{$("submitAuth").disabled=false;}
   });
   async function syncTasks(value,user){
-    if(syncing||!user)return;syncing=true;
+    if(syncing||!user||!navigator.onLine)return;
+    syncing=true;
     try{
       const list=JSON.parse(value||"[]");
       const rows=list.map(t=>({id:t.id,user_id:user.id,title:t.name,subject:t.subject||"",description:t.notes||"",due_date:t.date,completed:!!t.done,priority:t.priority||"Medium"}));
@@ -102,17 +116,28 @@
       let query=client.from("ahead_tasks").delete().eq("user_id",user.id);
       if(ids.length)query=query.not("id","in","("+ids.join(",")+")");
       const {error}=await query;if(error)throw error;
-    }catch(error){console.error("AHEAD sync:",error);const toast=document.getElementById("toast");if(toast){toast.textContent="Cloud sync issue. Please check your connection.";toast.classList.add("show");}}
-    finally{syncing=false;}
+      localStorage.setItem(cacheKey(user.id),JSON.stringify(list));
+      localStorage.removeItem(queueKey(user.id));
+      const status=document.getElementById("syncStatus");
+      if(status)status.textContent="All changes synced";
+    }catch(error){
+      console.error("AHEAD sync:",error);
+      localStorage.setItem(cacheKey(user.id),value||"[]");
+      localStorage.setItem(queueKey(user.id),"1");
+      const status=document.getElementById("syncStatus");
+      if(status)status.textContent="Offline changes saved on this device";
+    }finally{syncing=false;}
   }
   async function start(){
     const {data,error}=await client.auth.getSession();if(error)throw error;
     const user=data.session?.user;
     if(!user){sessionStorage.removeItem(USER_MARKER);document.body.classList.remove("authenticated");return;}
-    if(sessionStorage.getItem(USER_MARKER)!==user.id){await prepareUser(user);return;}
+    if(localStorage.getItem(USER_MARKER)!==user.id){await prepareUser(user);return;}
     document.body.classList.add("authenticated");
     const originalSet=localStorage.setItem.bind(localStorage);
-    localStorage.setItem=(key,value)=>{originalSet(key,value);if(key===TASK_KEY)syncTasks(value,user);};
+    localStorage.setItem=(key,value)=>{originalSet(key,value);if(key===TASK_KEY){originalSet(cacheKey(user.id),value);originalSet(queueKey(user.id),"1");syncTasks(value,user);}};
+    if(navigator.onLine&&localStorage.getItem(queueKey(user.id))==="1")syncTasks(localStorage.getItem(TASK_KEY)||"[]",user);
+    window.addEventListener("online",()=>syncTasks(localStorage.getItem(TASK_KEY)||"[]",user));
     const side=document.querySelector("aside");
     if(side&&!document.getElementById("logoutBtn")){const button=document.createElement("button");button.id="logoutBtn";button.type="button";button.textContent="↪ Log out";side.insertBefore(button,side.querySelector(".side-note"));button.addEventListener("click",logout);}
     const mobile=document.querySelector(".mobile-nav");

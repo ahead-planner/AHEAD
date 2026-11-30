@@ -1,4 +1,4 @@
-const CACHE_NAME = "ahead-site-cache-5";
+const CACHE_NAME = "ahead-site-cache-6";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {

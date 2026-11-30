@@ -28,13 +28,20 @@
   const syncBadge=document.createElement("div");
   syncBadge.id="syncStatus";
   syncBadge.setAttribute("role","status");
-  syncBadge.textContent=navigator.onLine?"Online":"Offline — changes stay on this device";
+  syncBadge.textContent=navigator.onLine?"":"Offline — changes stay on this device";
   document.body.append(syncBadge);
+  let syncStatusTimer;
+  function showSyncStatus(message){
+    clearTimeout(syncStatusTimer);
+    syncBadge.textContent=message;
+    syncStatusTimer=setTimeout(()=>{syncBadge.textContent="";},2800);
+  }
   const syncStyle=document.createElement("style");
-  syncStyle.textContent="#syncStatus{position:fixed;z-index:9999;bottom:12px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#173b36;color:#fff;font:600 11px system-ui;box-shadow:0 4px 16px #0002;max-width:90vw;text-align:center;pointer-events:none}#syncStatus:empty{display:none}";
+  syncStyle.textContent="#syncStatus{position:fixed;z-index:9999;bottom:12px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#173b36;color:#fff;font:600 11px system-ui;box-shadow:0 4px 16px #0002;max-width:90vw;text-align:center;pointer-events:none;transition:opacity .2s}#syncStatus:empty{display:none}";
   document.head.append(syncStyle);
-  window.addEventListener("offline",()=>{syncBadge.textContent="Offline — changes saved on this device";});
-  window.addEventListener("online",()=>{syncBadge.textContent="Back online — syncing your tasks...";});
+  if(!navigator.onLine)showSyncStatus("Offline — changes stay on this device");
+  window.addEventListener("offline",()=>showSyncStatus("Offline — changes saved on this device"));
+  window.addEventListener("online",()=>showSyncStatus("Back online — syncing your tasks..."));
   const style=document.createElement("style");
   style.textContent=`
     body:not(.authenticated) .app,body:not(.authenticated) .mobile-nav{display:none!important}
@@ -128,14 +135,12 @@
       const {error}=await query;if(error)throw error;
       localStorage.setItem(cacheKey(user.id),JSON.stringify(list));
       localStorage.removeItem(queueKey(user.id));
-      const status=document.getElementById("syncStatus");
-      if(status)status.textContent="All changes synced";
+      showSyncStatus("All changes synced");
     }catch(error){
       console.error("AHEAD sync:",error);
       localStorage.setItem(cacheKey(user.id),value||"[]");
       localStorage.setItem(queueKey(user.id),"1");
-      const status=document.getElementById("syncStatus");
-      if(status)status.textContent="Offline changes saved on this device";
+      showSyncStatus("Offline changes saved on this device");
     }finally{syncing=false;}
   }
   async function start(){

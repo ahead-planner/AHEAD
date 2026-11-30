@@ -281,7 +281,8 @@
   $('enableNotifications').addEventListener('click',async()=>{if(!('Notification'in window)){showToast('Notifications are not supported in this browser.');return}try{const p=await Notification.requestPermission();showToast(p==='granted'?'Notifications enabled!':'Notification permission was not granted.')}catch{showToast('Could not enable notifications.')}});
   function checkDeadlines(){if(!('Notification'in window)||Notification.permission!=='granted')return;const todayKey=today().toISOString().slice(0,10);const seen=JSON.parse(sessionStorage.getItem('ahead_notified')||'[]');tasks.filter(t=>!t.done&&t.date===todayKey&&!seen.includes(t.id)).forEach(t=>{notify('Deadline today',t.name);seen.push(t.id)});sessionStorage.setItem('ahead_notified',JSON.stringify(seen))}
   function renderAll(){renderDashboard();renderTasks();renderCalendar();renderAchievements()}
-  $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});const q=quotes[Math.floor(Date.now()/86400000)%quotes.length];$('quote').innerHTML=`${q[0]}<small>— ${q[1]}</small>`;
+  $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});const philippineDateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const q=quotes[Math.floor(new Date(philippineDateKey+'T00:00:00+08:00').getTime()/86400000)%quotes.length];$('quote').innerHTML=`${q[0]}<small>— ${q[1]}</small>`;
   renderAll();checkDeadlines();setInterval(checkDeadlines,60000);
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();

@@ -25,6 +25,16 @@
       <small class="auth-privacy">Your tasks are private to your account.</small>
     </div>`;
   document.body.prepend(root);
+  const syncBadge=document.createElement("div");
+  syncBadge.id="syncStatus";
+  syncBadge.setAttribute("role","status");
+  syncBadge.textContent=navigator.onLine?"Online":"Offline — changes stay on this device";
+  document.body.append(syncBadge);
+  const syncStyle=document.createElement("style");
+  syncStyle.textContent="#syncStatus{position:fixed;z-index:9999;bottom:12px;left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#173b36;color:#fff;font:600 11px system-ui;box-shadow:0 4px 16px #0002;max-width:90vw;text-align:center;pointer-events:none}#syncStatus:empty{display:none}";
+  document.head.append(syncStyle);
+  window.addEventListener("offline",()=>{syncBadge.textContent="Offline — changes saved on this device";});
+  window.addEventListener("online",()=>{syncBadge.textContent="Back online — syncing your tasks...";});
   const style=document.createElement("style");
   style.textContent=`
     body:not(.authenticated) .app,body:not(.authenticated) .mobile-nav{display:none!important}

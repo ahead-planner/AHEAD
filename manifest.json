@@ -1,1 +1,13 @@
-{"name":"AHEAD - Student Planner","short_name":"AHEAD","start_url":"./","display":"standalone","background_color":"#f3f7f5","theme_color":"#103b38","description":"Plan smarter. Stay ahead of every deadline."}
+{
+  "name": "AHEAD — Student Planner",
+  "short_name": "AHEAD",
+  "description": "Stay ahead of every deadline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#0d2928",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

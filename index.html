@@ -69,14 +69,18 @@
     </section>
 
     <section class="view" id="tasks">
-      <div class="toolbar"><div><div class="muted">Keep everything in one place.</div></div><div class="filters"><input class="search" id="taskSearch" placeholder="Search tasks..." aria-label="Search tasks"><select id="statusFilter"><option value="all">All tasks</option><option value="active">To do</option><option value="done">Completed</option></select><select id="priorityFilter"><option value="all">All priorities</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div></div>
-      <div class="panel"><div class="task-list" id="allTasks"></div></div>
+      <div class="toolbar"><div class="muted">Your personal list of tasks you've added to AHEAD.</div><button class="primary" id="addTaskInList">＋ Add task</button></div>
+      <div class="panel"><div class="panel-head"><h2>My tasks</h2><span class="muted" id="myTaskCount">0 tasks</span></div><div class="task-list" id="allTasks"></div></div>
     </section>
 
     <section class="view" id="calendar">
       <div class="panel">
         <div class="panel-head"><div class="calendar-head"><button class="secondary" id="prevMonth">‹</button><h2 id="monthTitle"></h2><button class="secondary" id="nextMonth">›</button></div><button class="secondary" id="todayMonth">Today</button></div>
         <div class="calendar" id="calendarGrid"></div>
+        <div id="selectedDateTasks" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+          <div class="panel-head"><h2 id="selectedDateTitle">Tasks on selected date</h2><span class="muted">Calendar details</span></div>
+          <div class="task-list" id="dateTaskList"><div class="empty">Select a date to view its tasks.</div></div>
+        </div>
       </div>
     </section>
 
@@ -139,10 +143,43 @@
   $('taskForm').addEventListener('submit',e=>{e.preventDefault();const id=$('taskId').value;const item={id:id||String(Date.now()),name:$('taskName').value.trim(),subject:$('taskSubject').value.trim(),date:$('taskDate').value,priority:$('taskPriority').value,notes:$('taskNotes').value.trim(),done:false,createdAt:Date.now()};if(id){const old=tasks.find(t=>t.id===id);item.done=old?.done||false;item.createdAt=old?.createdAt||Date.now();tasks=tasks.map(t=>t.id===id?item:t);showToast('Task updated successfully.')}else{tasks.push(item);showToast('Task added. You’ve got this!')}save();closeModal();renderAll()});
   function taskHTML(t){const d=daysAway(t.date);const due=t.done?'Completed':d<0?`${Math.abs(d)} day(s) overdue`:d===0?'Due today':d===1?'Due tomorrow':`Due ${prettyDate(t.date)}`;return `<div class="task-row ${t.done?'task-done':''}"><input class="task-check" type="checkbox" data-complete="${t.id}" ${t.done?'checked':''} aria-label="Mark ${escapeHTML(t.name)} complete"><div class="task-info"><div class="task-title">${escapeHTML(t.name)}</div><div class="task-meta">${escapeHTML(t.subject||'No subject')} · ${escapeHTML(due)}</div></div><span class="pill p-${t.priority.toLowerCase()}">${t.priority}</span><button class="secondary" data-edit="${t.id}" aria-label="Edit task">Edit</button><button class="secondary" data-delete="${t.id}" aria-label="Delete task">×</button></div>`}
   function bindTaskActions(root){root.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{const t=tasks.find(x=>x.id===el.dataset.complete);if(!t)return;t.done=el.checked;save();if(t.done){showToast('🎉 Great work! Task completed!');notify('Task completed!',`You finished: ${t.name}`)}renderAll()}));root.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.edit);if(t)openModal(t)}));root.querySelectorAll('[data-delete]').forEach(el=>el.addEventListener('click',()=>{const t=tasks.find(x=>x.id===el.dataset.delete);if(!t)return;if(confirm(`Delete "${t.name}"?`)){tasks=tasks.filter(x=>x.id!==t.id);save();renderAll();showToast('Task deleted.')}}))}
-  function renderTasks(){const q=$('taskSearch').value.toLowerCase();const status=$('statusFilter').value;const priority=$('priorityFilter').value;const filtered=tasks.filter(t=>(t.name+' '+t.subject+' '+t.notes).toLowerCase().includes(q)&&(status==='all'||(status==='done'?t.done:!t.done))&&(priority==='all'||t.priority===priority)).sort((a,b)=>a.date.localeCompare(b.date));$('allTasks').innerHTML=filtered.length?filtered.map(taskHTML).join(''):'<div class="empty">No tasks found. Add a task to get started!</div>';bindTaskActions($('allTasks'))}
-  ['taskSearch','statusFilter','priorityFilter'].forEach(id=>$(id).addEventListener(id==='taskSearch'?'input':'change',renderTasks));
+  function renderTasks(){
+    const ownTasks = [...tasks].sort((a,b)=>a.date.localeCompare(b.date));
+    $('myTaskCount').textContent = `${ownTasks.length} task${ownTasks.length===1?'':'s'}`;
+    $('allTasks').innerHTML = ownTasks.length ? ownTasks.map(taskHTML).join('') : '<div class="empty">You have no tasks yet. Add your first task to get started!</div>';
+    bindTaskActions($('allTasks'));
+  }
   function renderDashboard(){const total=tasks.length,done=tasks.filter(t=>t.done).length,active=tasks.filter(t=>!t.done);const soon=active.filter(t=>daysAway(t.date)>=0&&daysAway(t.date)<=3).length;$('totalCount').textContent=total;$('doneCount').textContent=done;$('soonCount').textContent=soon;$('rateCount').textContent=(total?Math.round(done/total*100):0)+'%';$('progressText').textContent=`${done} of ${total} completed`;$('progressFill').style.width=(total?done/total*100:0)+'%';const upcoming=active.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);$('upcomingList').innerHTML=upcoming.length?upcoming.map(taskHTML).join(''):'<div class="empty">You’re all caught up! Add a task whenever you need to.</div>';bindTaskActions($('upcomingList'));const reminders=active.filter(t=>daysAway(t.date)<=1).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);$('reminderList').innerHTML=reminders.length?reminders.map(t=>`<div class="task-row"><div class="task-info"><div class="task-title">${escapeHTML(t.name)}</div><div class="task-meta">${escapeHTML(daysAway(t.date)<0?'Overdue':daysAway(t.date)===0?'Due today':'Due tomorrow')}</div></div><span class="pill p-${t.priority.toLowerCase()}">${t.priority}</span></div>`).join(''):'<div class="empty">No urgent deadlines. Nice work!</div>'}
-  function renderCalendar(){const y=calendarDate.getFullYear(),m=calendarDate.getMonth();$('monthTitle').textContent=calendarDate.toLocaleDateString(undefined,{month:'long',year:'numeric'});const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),now=today();let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="weekday">${x}</div>`).join('');for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const events=tasks.filter(t=>t.date===key);html+=`<div class="day ${d.getMonth()!==m?'muted-day':''} ${d.getTime()===now.getTime()?'today':''}"><div class="day-num">${d.getDate()}</div>${events.slice(0,2).map(t=>`<div class="day-event" title="${escapeHTML(t.name)}">${t.done?'✓ ':''}${escapeHTML(t.name)}</div>`).join('')}${events.length>2?`<div class="muted">+${events.length-2} more</div>`:''}</div>`}$('calendarGrid').innerHTML=html}
+  let selectedCalendarDate = null;
+  function renderCalendar(){
+    const y=calendarDate.getFullYear(),m=calendarDate.getMonth();
+    $('monthTitle').textContent=calendarDate.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),now=today();
+    let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="weekday">${x}</div>`).join('');
+    for(let i=0;i<42;i++){
+      const d=new Date(start);d.setDate(start.getDate()+i);
+      const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const events=tasks.filter(t=>t.date===key);
+      const isSelected=selectedCalendarDate===key;
+      html+=`<button type="button" class="day ${d.getMonth()!==m?'muted-day':''} ${d.getTime()===now.getTime()?'today':''}" data-calendar-date="${key}" style="text-align:left;cursor:pointer;${isSelected?'background:#e6f8ef;border-color:#27856c':''}"><div class="day-num">${d.getDate()}</div>${events.slice(0,3).map(t=>`<div class="day-event" title="${escapeHTML(t.name)}">${t.done?'✓ ':''}${escapeHTML(t.name)}</div>`).join('')}${events.length>3?`<div class="muted">+${events.length-3} more</div>`:''}</button>`;
+    }
+    $('calendarGrid').innerHTML=html;
+    $('calendarGrid').querySelectorAll('[data-calendar-date]').forEach(cell=>cell.addEventListener('click',()=>{
+      selectedCalendarDate=cell.dataset.calendarDate;
+      renderCalendar();
+      renderSelectedDateTasks();
+    }));
+    if(!selectedCalendarDate) selectedCalendarDate=`${y}-${String(m+1).padStart(2,'0')}-01`;
+    renderSelectedDateTasks();
+  }
+  function renderSelectedDateTasks(){
+    const key=selectedCalendarDate;
+    if(!key)return;
+    $('selectedDateTitle').textContent=`Tasks on ${prettyDate(key)}`;
+    const list=tasks.filter(t=>t.date===key);
+    $('dateTaskList').innerHTML=list.length?list.map(taskHTML).join(''):'<div class="empty">No tasks scheduled for this date.</div>';
+    bindTaskActions($('dateTaskList'));
+  }
   $('prevMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$('nextMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});$('todayMonth').addEventListener('click',()=>{calendarDate=new Date();renderCalendar()});
   function renderAchievements(){const done=tasks.filter(t=>t.done).length;const awards=[['🌱','First step','Complete your first task',done>=1],['⭐','Getting started','Complete 5 tasks',done>=5],['🏅','On a roll','Complete 10 tasks',done>=10],['🏆','Deadline master','Complete 25 tasks',done>=25],['📚','Planner pro','Add 10 tasks',tasks.length>=10],['✨','Consistency','Complete 3 tasks',done>=3]];$('achievementGrid').innerHTML=awards.map(a=>`<div class="award ${a[3]?'':'locked'}"><div class="medal">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p><p style="margin-top:9px;font-weight:800;color:${a[3]?'#27856c':'#89958f'}">${a[3]?'UNLOCKED':'LOCKED'}</p></div>`).join('');$('achievementSummary').textContent=`${awards.filter(a=>a[3]).length} of ${awards.length} unlocked`}
   function notify(title,body){if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,icon:'icon.svg'})}catch{}}}

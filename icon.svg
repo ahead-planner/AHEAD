@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="30" fill="#0d3936"/>
-  <path d="M27 91 55 31h18l28 60H81l-5-13H51l-5 13H27Zm30-27h14l-7-18-7 18Z" fill="#b9f1d8"/>
-  <path d="M85 31h16v13H85z" fill="#65c99c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#062e2b"/><stop offset="1" stop-color="#0d5146"/></linearGradient><linearGradient id="page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fff9"/><stop offset="1" stop-color="#c8f5df"/></linearGradient><linearGradient id="arrow" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#38c98b"/><stop offset="1" stop-color="#a4ffd0"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#001b18" flood-opacity=".38"/></filter></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M410 76v58M381 105h58" stroke="#b9f6d9" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+<g filter="url(#shadow)" transform="rotate(-7 235 260)"><rect x="102" y="112" width="284" height="326" rx="38" fill="url(#page)"/><rect x="135" y="88" width="34" height="64" rx="17" fill="#58dca5"/><rect x="224" y="88" width="34" height="64" rx="17" fill="#58dca5"/><rect x="313" y="88" width="34" height="64" rx="17" fill="#58dca5"/><g fill="#0d5146"><rect x="143" y="195" width="47" height="47" rx="13"/><rect x="143" y="278" width="47" height="47" rx="13"/></g><g fill="none" stroke="#eafff3" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="m154 218 12 12 17-21"/><path d="m154 301 12 12 17-21"/></g><g fill="#4aab89" opacity=".8"><rect x="211" y="204" width="126" height="17" rx="8.5"/><rect x="211" y="287" width="105" height="17" rx="8.5"/><rect x="143" y="361" width="194" height="16" rx="8"/></g></g>
+<path d="M70 385c45 56 118 77 192 54 61-19 105-65 137-122" fill="none" stroke="#45d99a" stroke-width="18" stroke-linecap="round"/><path d="m358 343 49-64 43 76-35-10-21 28z" fill="url(#arrow)" stroke="#b5ffda" stroke-width="5" stroke-linejoin="round"/>
 </svg>

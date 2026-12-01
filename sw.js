@@ -1,5 +1,5 @@
-const CACHE_NAME = "ahead-site-cache-8";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "ahead-site-cache-9";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./notification-icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -49,8 +49,8 @@ self.addEventListener("push", event => {
   const title = data.title || "AHEAD task reminder";
   const options = {
     body: data.body || "It's time to work on one of your tasks.",
-    icon: "./icon.svg",
-    badge: "./icon.svg",
+    icon: "./notification-icon.svg",
+    badge: "./notification-icon.svg",
     tag: data.tag || "ahead-task-reminder",
     data: { url: data.url || "./" },
     renotify: true,

@@ -389,14 +389,26 @@
   $('prevMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$('nextMonth').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});$('todayMonth').addEventListener('click',()=>{calendarDate=new Date();renderCalendar()});
   function renderAchievements(){const done=tasks.filter(t=>t.done).length;const awards=[['🌱','First step','Complete your first task',done>=1],['⭐','Getting started','Complete 5 tasks',done>=5],['🏅','On a roll','Complete 10 tasks',done>=10],['🏆','Deadline master','Complete 25 tasks',done>=25],['📚','Planner pro','Add 10 tasks',tasks.length>=10],['✨','Consistency','Complete 3 tasks',done>=3]];$('achievementGrid').innerHTML=awards.map(a=>`<div class="award ${a[3]?'':'locked'}"><div class="medal">${a[0]}</div><h3>${a[1]}</h3><p>${a[2]}</p><p style="margin-top:9px;font-weight:800;color:${a[3]?'#27856c':'#89958f'}">${a[3]?'UNLOCKED':'LOCKED'}</p></div>`).join('');$('achievementSummary').textContent=`${awards.filter(a=>a[3]).length} of ${awards.length} unlocked`}
   function notify(title,body){if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,icon:'icon.svg'})}catch{}}}
-  $('enableNotifications').addEventListener('click',async()=>{if(!('Notification'in window)){showToast('Notifications are not supported in this browser.');return}try{const p=await Notification.requestPermission();showToast(p==='granted'?'Notifications enabled!':'Notification permission was not granted.')}catch{showToast('Could not enable notifications.')}});
+  async function enablePushNotifications(){
+    if(!('Notification' in window)){showToast('Notifications are not supported in this browser.');return false}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){showToast('Background notifications are not supported in this browser.');return false}
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted'){showToast('Notification permission was not granted.');return false}
+      if(typeof window.aheadEnablePush!=='function'){showToast('AHEAD is still updating. Please refresh and try again.');return false}
+      await window.aheadEnablePush();
+      showToast('Background task reminders are enabled on this device!');
+      return true;
+    }catch(error){console.error('AHEAD push setup:',error);showToast(error.message||'Could not enable background reminders.');return false}
+  }
+  $('enableNotifications').addEventListener('click',enablePushNotifications);
   function checkTaskReminders(){const now=Date.now();tasks.filter(t=>!t.done&&t.reminderAt&&new Date(t.reminderAt).getTime()<=now).forEach(t=>{const key='ahead_reminder_fired_'+t.id+'_'+t.reminderAt;if(localStorage.getItem(key)==='1')return;localStorage.setItem(key,'1');if('Notification'in window&&Notification.permission==='granted')notify('AHEAD task reminder',t.name);else showToast('⏰ Reminder: '+t.name+' — enable notifications for pop-up alerts.')})}
   function renderAll(){renderDashboard();renderTasks();renderCalendar();renderAchievements()}
   $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});const philippineDateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const q=quotes[Math.floor(new Date(philippineDateKey+'T00:00:00+08:00').getTime()/86400000)%quotes.length];$('quote').innerHTML=`${q[0]}<small>— ${q[1]}</small>`;
   function closeNotificationIntro(){localStorage.setItem('ahead_notification_intro_seen_v1','1');$('notificationIntro').classList.remove('show')}
   $('skipNotificationIntro').addEventListener('click',closeNotificationIntro);
-  $('allowNotificationIntro').addEventListener('click',async()=>{if(!('Notification'in window)){showToast('Notifications are not supported in this browser.');closeNotificationIntro();return}try{const permission=await Notification.requestPermission();showToast(permission==='granted'?'Notifications enabled!':'You can enable notifications later in your browser settings.')}catch{showToast('Could not request notification permission.')}closeNotificationIntro()});
+  $('allowNotificationIntro').addEventListener('click',async()=>{await enablePushNotifications();closeNotificationIntro()});
   const showNotificationIntro=()=>{if(document.body.classList.contains('authenticated')&&localStorage.getItem('ahead_notification_intro_seen_v1')!=='1'&&(!('Notification'in window)||Notification.permission==='default'))$('notificationIntro').classList.add('show')};
   const authObserver=new MutationObserver(showNotificationIntro);authObserver.observe(document.body,{attributes:true,attributeFilter:['class']});setTimeout(showNotificationIntro,1200);
   renderAll();checkTaskReminders();setInterval(checkTaskReminders,15000);

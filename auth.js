@@ -122,6 +122,43 @@
     }catch(error){say(error.message||"Something went wrong. Please try again.",true);}
     finally{$("submitAuth").disabled=false;}
   });
+
+  function urlBase64ToUint8Array(base64String){
+    const padding='='.repeat((4-base64String.length%4)%4);
+    const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+    const raw=atob(base64);
+    return Uint8Array.from([...raw].map(char=>char.charCodeAt(0)));
+  }
+
+  window.aheadEnablePush=async function(){
+    if(!window.isSecureContext)throw new Error('Open AHEAD using its HTTPS address to enable notifications.');
+    const {data:userData,error:userError}=await client.auth.getUser();
+    if(userError||!userData.user)throw new Error('Please log in before enabling reminders.');
+    const registration=await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    const {data:config,error:configError}=await client.functions.invoke('push-config');
+    if(configError)throw configError;
+    const publicKey=config?.publicKey;
+    if(!publicKey)throw new Error('AHEAD could not load its notification configuration.');
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:urlBase64ToUint8Array(publicKey)
+      });
+    }
+    const json=subscription.toJSON();
+    if(!json.endpoint||!json.keys?.p256dh||!json.keys?.auth)throw new Error('The browser returned an incomplete notification subscription.');
+    const {error:saveError}=await client.from('ahead_push_subscriptions').upsert({
+      user_id:userData.user.id,
+      endpoint:json.endpoint,
+      p256dh:json.keys.p256dh,
+      auth:json.keys.auth
+    },{onConflict:'endpoint'});
+    if(saveError)throw saveError;
+    return true;
+  };
+
   async function syncTasks(value,user){
     if(syncing||!user||!navigator.onLine)return;
     syncing=true;

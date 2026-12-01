@@ -83,7 +83,7 @@
     try{
       const {data,error}=await client.from("ahead_tasks").select("*").eq("user_id",user.id).order("due_date",{ascending:true});
       if(error)throw error;
-      rows=(data||[]).map(row=>({id:row.id,name:row.title,subject:row.subject||"",notes:row.description||"",date:row.due_date,done:!!row.completed,priority:row.priority||"Medium",createdAt:row.created_at?new Date(row.created_at).getTime():Date.now()}));
+      rows=(data||[]).map(row=>({id:row.id,name:row.title,subject:row.subject||"",notes:row.description||"",date:row.due_date,done:!!row.completed,priority:row.priority||"Medium",reminderAt:row.reminder_at?new Date(row.reminder_at).toISOString().slice(0,16):"",createdAt:row.created_at?new Date(row.created_at).getTime():Date.now()}));
       if(pending&&cached){rows=JSON.parse(cached);}
     }catch(error){
       if(!cached)throw new Error("You're offline and no saved tasks are available on this device yet. Connect once to load your planner.");
@@ -127,7 +127,7 @@
     syncing=true;
     try{
       const list=JSON.parse(value||"[]");
-      const rows=list.map(t=>({id:t.id,user_id:user.id,title:t.name,subject:t.subject||"",description:t.notes||"",due_date:t.date,completed:!!t.done,priority:t.priority||"Medium"}));
+      const rows=list.map(t=>({id:t.id,user_id:user.id,title:t.name,subject:t.subject||"",description:t.notes||"",due_date:t.date,completed:!!t.done,priority:t.priority||"Medium",reminder_at:t.reminderAt?new Date(t.reminderAt).toISOString():null}));
       if(rows.length){const {error}=await client.from("ahead_tasks").upsert(rows,{onConflict:"id"});if(error)throw error;}
       const ids=list.map(t=>t.id);
       let query=client.from("ahead_tasks").delete().eq("user_id",user.id);

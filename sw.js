@@ -1,4 +1,4 @@
-const CACHE_NAME = "ahead-site-cache-6";
+const CACHE_NAME = "ahead-site-cache-7";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -36,4 +36,39 @@ self.addEventListener("fetch", event => {
       })
       .catch(() => caches.match(event.request))
   );
+});
+
+
+self.addEventListener("push", event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "AHEAD reminder", body: event.data ? event.data.text() : "You have a task reminder." };
+  }
+  const title = data.title || "AHEAD task reminder";
+  const options = {
+    body: data.body || "It's time to work on one of your tasks.",
+    icon: "./icon.svg",
+    badge: "./icon.svg",
+    tag: data.tag || "ahead-task-reminder",
+    data: { url: data.url || "./" },
+    renotify: true
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        await client.focus();
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });

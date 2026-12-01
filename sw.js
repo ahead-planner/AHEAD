@@ -1,4 +1,4 @@
-const CACHE_NAME = "ahead-site-cache-7";
+const CACHE_NAME = "ahead-site-cache-8";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -53,7 +53,9 @@ self.addEventListener("push", event => {
     badge: "./icon.svg",
     tag: data.tag || "ahead-task-reminder",
     data: { url: data.url || "./" },
-    renotify: true
+    renotify: true,
+    silent: false,
+    vibrate: [200, 100, 200]
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });

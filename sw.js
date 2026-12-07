@@ -1,5 +1,5 @@
-const CACHE_NAME = "ahead-site-cache-9";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./notification-icon.svg"];
+const CACHE_NAME = "ahead-site-cache-10";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./notification-icon.svg", "./auth.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

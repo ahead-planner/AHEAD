@@ -18,16 +18,9 @@
         <label id="emailLabel" hidden>Email address<input id="email" type="email" autocomplete="email" placeholder="Your email address"></label>
         <label id="usernameLabel">Username<input id="username" required minlength="3" maxlength="20" autocomplete="username" placeholder="Your username"></label>
         <label id="passwordLabel">Password<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
-        <button type="button" id="forgotPassword" style="display:block;margin:-3px 0 12px auto;padding:0;border:0;background:none;color:#27856c;font-size:12px;font-weight:700;cursor:pointer">Forgot password?</button>
         <label id="confirmLabel" hidden>Confirm password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password"></label>
         <button class="primary" id="submitAuth" type="submit">Log in</button>
         <p id="authMessage" role="status" aria-live="polite"></p>
-      </form>
-      <form id="recoveryForm" hidden>
-        <label>New password<input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
-        <label>Confirm new password<input id="newPasswordConfirm" type="password" required minlength="8" autocomplete="new-password" placeholder="Enter it again"></label>
-        <button class="primary" id="saveNewPassword" type="submit" style="width:100%;margin-top:8px;padding:13px">Save new password</button>
-        <p id="recoveryMessage" role="status" aria-live="polite"></p>
       </form>
       <small class="auth-privacy">Your tasks are private to your account.</small>
     </div>`;
@@ -70,13 +63,12 @@
   document.head.append(style);
   const $=id=>document.getElementById(id);
   const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  let mode="login", syncing=false, recoveryMode=false;
+  let mode="login", syncing=false;
   const say=(msg,error=false)=>{$("authMessage").textContent=msg;$("authMessage").className=error?"error":""};
   const setMode=next=>{
     mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");
-    recoveryMode=false;$("authForm").hidden=false;$("recoveryForm").hidden=true;
     $("nameLabel").hidden=mode!=="signup";$("emailLabel").hidden=mode!=="signup";$("email").required=mode==="signup";$("confirmLabel").hidden=mode!=="signup";
-    $("usernameLabel").hidden=false;$("passwordLabel").hidden=false;$("forgotPassword").hidden=mode!=="login";
+    $("usernameLabel").hidden=false;$("passwordLabel").hidden=false;
     $("username").required=true;$("password").required=true;
     $("loginTab").parentElement.hidden=false;
     $("authTitle").textContent=mode==="login"?"Welcome back":"Create your AHEAD account";
@@ -85,16 +77,6 @@
   };
   $("loginTab").addEventListener("click",()=>setMode("login"));
   $("signupTab").addEventListener("click",()=>setMode("signup"));
-  $("forgotPassword").addEventListener("click",()=>{
-    mode="reset";recoveryMode=false;
-    $("authTitle").textContent="Reset your password";
-    $("authSubtitle").textContent="Enter the email address linked to your AHEAD account. We'll send you a secure reset link.";
-    $("loginTab").parentElement.hidden=true;
-    $("nameLabel").hidden=true;$("usernameLabel").hidden=true;$("passwordLabel").hidden=true;$("confirmLabel").hidden=true;
-    $("username").required=false;$("password").required=false;
-    $("emailLabel").hidden=false;$("email").required=true;
-    $("forgotPassword").hidden=true;$("submitAuth").textContent="Send reset link";say("");
-  });
   const validUsername=name=>/^[a-z0-9._-]{3,20}$/.test(name);
   async function prepareUser(user){
     say("Loading your personal tasks...");
@@ -120,16 +102,6 @@
     event.preventDefault();$("submitAuth").disabled=true;say("Please wait...");
     const username=$("username").value.trim().toLowerCase(),password=$("password").value;
     try{
-      if(mode==="reset"){
-        const email=$("email").value.trim();
-        if(!email)throw new Error("Please enter your account email address.");
-        const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:"https://ahead-planner.github.io/AHEAD/"});
-        if(error)throw error;
-        say("If an AHEAD account uses that email, a password reset link has been sent. Please check your inbox and spam folder.");
-        $("submitAuth").textContent="Email sent";
-        $("submitAuth").disabled=true;
-        return;
-      }
       if(!validUsername(username))throw new Error("Use 3–20 characters: lowercase letters, numbers, dots, underscores, or hyphens.");
       let user, session;
       if(mode==="signup"){
@@ -152,38 +124,6 @@
       await prepareUser(user);
     }catch(error){say(error.message||"Something went wrong. Please try again.",true);}
     finally{$("submitAuth").disabled=false;}
-  });
-
-  $("recoveryForm").addEventListener("submit",async event=>{
-    event.preventDefault();
-    const password=$("newPassword").value,confirmation=$("newPasswordConfirm").value;
-    const message=$("recoveryMessage");
-    message.className="";message.textContent="Saving your new password...";
-    $("saveNewPassword").disabled=true;
-    try{
-      if(password.length<8)throw new Error("Use at least 8 characters for your password.");
-      if(password!==confirmation)throw new Error("The passwords do not match.");
-      const {error}=await client.auth.updateUser({password});
-      if(error)throw error;
-      message.textContent="Your password has been updated. You can now log in with your new password.";
-      $("newPassword").value="";$("newPasswordConfirm").value="";
-      $("recoveryForm").hidden=true;$("authForm").hidden=false;
-      $("loginTab").parentElement.hidden=false;
-      $("authTitle").textContent="Password updated";
-      $("authSubtitle").textContent="Your new password is ready. Log in to continue.";
-      setMode("login");
-    }catch(error){message.textContent=error.message||"Could not update your password. Please try again.";message.className="error";}
-    finally{$("saveNewPassword").disabled=false;}
-  });
-  client.auth.onAuthStateChange((event)=>{
-    if(event==="PASSWORD_RECOVERY"){
-      recoveryMode=true;
-      $("authForm").hidden=true;$("recoveryForm").hidden=false;
-      $("loginTab").parentElement.hidden=true;
-      $("authTitle").textContent="Choose a new password";
-      $("authSubtitle").textContent="Create a new password for your AHEAD account.";
-      $("recoveryMessage").textContent="";
-    }
   });
   function urlBase64ToUint8Array(base64String){
     const padding='='.repeat((4-base64String.length%4)%4);

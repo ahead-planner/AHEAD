@@ -17,8 +17,8 @@
         <label id="nameLabel" hidden>Full name<input id="fullName" maxlength="80" autocomplete="name"></label>
         <label id="emailLabel" hidden>Email address<input id="email" type="email" autocomplete="email" placeholder="Your email address"></label>
         <label id="usernameLabel">Username<input id="username" required minlength="3" maxlength="20" autocomplete="username" placeholder="Your username"></label>
-        <label id="passwordLabel">Password<div class="password-wrap"><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" data-target="password" aria-label="Show password" title="Show password">👁</button></div></label>
-        <label id="confirmLabel" hidden>Confirm password<div class="password-wrap"><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="password-toggle" data-target="confirmPassword" aria-label="Show confirm password" title="Show password">👁</button></div></label>
+        <label id="passwordLabel">Password<div class="password-wrap"><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" data-target="password" aria-label="Show password" title="Show password">Show</button></div></label>
+        <label id="confirmLabel" hidden>Confirm password<div class="password-wrap"><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="password-toggle" data-target="confirmPassword" aria-label="Show confirm password" title="Show password">Show</button></div></label>
         <button class="primary" id="submitAuth" type="submit">Log in</button>
         <p id="authMessage" role="status" aria-live="polite"></p>
       </form>
@@ -55,7 +55,7 @@
     #aheadAuth .auth-tabs button.active{background:white;color:#0d3936;box-shadow:0 2px 8px #17333112}
     #aheadAuth label{display:grid;gap:7px;margin:13px 0;font-size:12px;font-weight:700;color:#52645f}
     #aheadAuth label[hidden]{display:none}#aheadAuth input{width:100%;padding:12px;border:1px solid #e4ece8;border-radius:10px;font:inherit;color:#173331}
-    #aheadAuth .password-wrap{position:relative;display:flex;align-items:center}#aheadAuth .password-wrap input{padding-right:48px}#aheadAuth .password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px;color:#71817d;font-size:17px;line-height:1;cursor:pointer}#aheadAuth .password-toggle:focus-visible{outline:2px solid #27856c;border-radius:6px}
+    #aheadAuth .password-wrap{position:relative;display:flex;align-items:center;width:100%}#aheadAuth .password-wrap input{width:100%;padding-right:64px}#aheadAuth .password-wrap .password-toggle{position:absolute;z-index:5;right:10px;top:50%;transform:translateY(-50%);display:inline-flex!important;align-items:center;justify-content:center;min-width:44px;min-height:34px;padding:6px 8px;border:1px solid #d7e7df;border-radius:8px;background:#fff!important;color:#0d3936!important;font:700 12px/1 system-ui,sans-serif;opacity:1;visibility:visible;cursor:pointer}#aheadAuth .password-toggle:focus-visible{outline:2px solid #27856c;border-radius:6px}
     #aheadAuth #submitAuth{width:100%;margin-top:8px;padding:13px}#aheadAuth #authMessage,#aheadAuth #recoveryMessage{min-height:18px;font-size:12px;margin:12px 0 0}#aheadAuth #authMessage.error,#aheadAuth #recoveryMessage.error{color:#b45148}#aheadAuth [hidden]{display:none!important}
     #aheadAuth .auth-privacy{display:block;text-align:center;color:#71817d;margin-top:14px}
     #logoutBtn{border:1px solid #54736b;background:transparent;color:#e5f2ec;border-radius:10px;padding:10px 12px;font-weight:700;text-align:left}
@@ -63,7 +63,7 @@
   `;
   document.head.append(style);
   const $=id=>document.getElementById(id);
-  document.querySelectorAll("#aheadAuth .password-toggle").forEach(button=>button.addEventListener("click",()=>{const field=$(button.dataset.target);const showing=field.type==="password";field.type=showing?"text":"password";button.textContent=showing?"🙈":"👁";button.setAttribute("aria-label",showing?"Hide password":"Show password");button.title=showing?"Hide password":"Show password";}));
+  document.querySelectorAll("#aheadAuth .password-toggle").forEach(button=>button.addEventListener("click",()=>{const field=$(button.dataset.target);const showing=field.type==="password";field.type=showing?"text":"password";button.textContent=showing?"Hide":"Show";button.setAttribute("aria-label",showing?"Hide password":"Show password");button.title=showing?"Hide password":"Show password";}));
   const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   let mode="login", syncing=false;
   const say=(msg,error=false)=>{$("authMessage").textContent=msg;$("authMessage").className=error?"error":""};
